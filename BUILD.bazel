@@ -39,6 +39,11 @@ define_vm_modules("seraph-oemvm", "debug-defconfig")
 define_vm_modules("seraph-tuivm", "defconfig")
 define_vm_modules("seraph-oemvm", "defconfig")
 
+define_vm_modules("shikra-tuivm", "debug-defconfig")
+define_vm_modules("shikra-oemvm", "debug-defconfig")
+
+define_vm_modules("shikra-tuivm", "defconfig")
+define_vm_modules("shikra-oemvm", "defconfig")
 define_vm_modules("pikachu-tuivm", "debug-defconfig")
 define_vm_modules("pikachu-oemvm", "debug-defconfig")
 
@@ -92,5 +97,9 @@ define_modules("malabar", "perf")
 define_modules("hamoa_la", "consolidate")
 
 define_modules("hamoa_la", "perf")
+
+define_modules("mahua", "consolidate")
+
+define_modules("mahua", "perf")
 
 define_target_modules()
