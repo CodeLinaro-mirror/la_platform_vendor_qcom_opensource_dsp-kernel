@@ -2403,6 +2403,19 @@ static void fastrpc_context_list_dtor(struct fastrpc_file *fl)
 		if (ctxfree)
 			context_free(ctxfree);
 	} while (ctxfree);
+	do {
+		ctxfree = NULL;
+		spin_lock_irqsave(&fl->aqlock, irq_flags);
+		hlist_for_each_entry_safe(ictx, n, &clst->async_queue, asyncn) {
+			hlist_del_init(&ictx->asyncn);
+			atomic_sub(1, &fl->async_queue_job_count);
+			ctxfree = ictx;
+			break;
+		}
+		spin_unlock_irqrestore(&fl->aqlock, irq_flags);
+		if (ctxfree)
+			context_free(ctxfree);
+	} while (ctxfree);
 
 	spin_lock_irqsave(&fl->proc_state_notif.nqlock, irq_flags);
 	list_for_each_entry_safe(inotif, n1, &clst->notif_queue, notifn) {
@@ -2674,6 +2687,21 @@ static int get_args(uint32_t kernel, struct smq_invoke_ctx *ctx)
 			}
 			pages[idx].addr = map->phys + offset;
 			pages[idx].size = num << PAGE_SHIFT;
+			/*
+			 * Check for page range overflow and validate page
+			 * range is not greater than map buffer range.
+			 * This prevents potential buffer overflow
+			 * and memory corruption that could be exploited.
+			 */
+			if (pages[idx].addr > (ULLONG_MAX - pages[idx].size) ||
+			   (pages[idx].addr + pages[idx].size) >
+					(map->phys + map->size)) {
+				err = -EFAULT;
+				ADSPRPC_ERR(
+					"Invalid buffer addr 0x%llx len 0x%zx IPA 0x%llx size 0x%llx fd %d\n",
+					buf, len, map->phys, map->size, map->fd);
+				goto bail;
+			}
 		}
 		rpra[i].buf.pv = buf;
 	}
